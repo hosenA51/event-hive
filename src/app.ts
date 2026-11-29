@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from "express";
 import { authRoutes } from "./modules/auth/auth.route";
 import { authMiddleware } from "./middleware/auth.middleware";
+import { eventRoutes } from "./modules/event/event.route";
 
 const app = express();
 
@@ -8,6 +9,7 @@ app.use(express.json());
 app.use(express.text());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/events", eventRoutes);
 
 app.get(
   "/api/v1/test/organizer",
