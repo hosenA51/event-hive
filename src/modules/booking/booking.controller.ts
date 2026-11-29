@@ -77,6 +77,23 @@ const createBooking: RequestHandler = async (req, res) => {
   }
 };
 
+const getUserBookings: RequestHandler = async (req, res) => {
+  try {
+    const result = await bookingService.getUserBookings(req.user!.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Bookings retrieved successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: "Something went wrong",
+    });
+  }
+};
+
 export const bookingController = {
-  createBooking,
+  createBooking, getUserBookings,
 };
