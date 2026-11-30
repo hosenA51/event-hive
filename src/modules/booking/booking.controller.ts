@@ -94,6 +94,67 @@ const getUserBookings: RequestHandler = async (req, res) => {
   }
 };
 
+const cancelBooking: RequestHandler = async (req, res) => {
+  try {
+    const bookingId = Number(req.params.id);
+
+    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Booking ID must be a positive integer",
+      });
+      return;
+    }
+
+    const result = await bookingService.cancelBooking(bookingId, req.user!.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    if (error.message === "Booking not found") {
+      res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    if (error.message === "You are not allowed to cancel this booking") {
+      res.status(403).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    if (error.message === "Booking is already cancelled") {
+      res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    if (error.message === "Cannot cancel booking after event has started") {
+      res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    res.status(500).json({
+      success: false,
+      message: "Something went wrong",
+    });
+  }
+};
+
 export const bookingController = {
-  createBooking, getUserBookings,
+  createBooking,
+  getUserBookings,
+  cancelBooking,
 };
