@@ -169,9 +169,9 @@ const updateEvent = async (
 
   const result = await pool.query<IEvent>(
     `UPDATE events
-    SET ${setQuery}
-    WHERE id = $${values.length + 1}
-    RETURNING *`,
+  SET ${setQuery}, updated_at = NOW()
+  WHERE id = $${values.length + 1}
+  RETURNING *`,
     [...values, id],
   );
 
@@ -205,18 +205,13 @@ const deleteEvent = async (
     [id],
   );
 
-  const totalBookings = Number(
-    bookingResult.rows[0].total_bookings,
-  );
+  const totalBookings = Number(bookingResult.rows[0].total_bookings);
 
   if (totalBookings > 0) {
     throw new Error("Cannot delete event with confirmed bookings");
   }
 
-  await pool.query(
-    `DELETE FROM events WHERE id = $1`,
-    [id],
-  );
+  await pool.query(`DELETE FROM events WHERE id = $1`, [id]);
 
   return true;
 };

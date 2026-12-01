@@ -1,8 +1,9 @@
 import type { RequestHandler } from "express";
 import { bookingService } from "./booking.service";
 import type { IBookingPayload } from "./booking.interface";
+import { appError } from "../../utils/appError";
 
-const createBooking: RequestHandler = async (req, res) => {
+const createBooking: RequestHandler = async (req, res, next) => {
   try {
     const { event_id, tickets_booked } = req.body;
 
@@ -11,11 +12,7 @@ const createBooking: RequestHandler = async (req, res) => {
       !Number.isInteger(event_id) ||
       event_id <= 0
     ) {
-      res.status(400).json({
-        success: false,
-        message: "Event ID must be a positive integer",
-      });
-      return;
+      throw new appError(400, "Event ID must be a positive integer");
     }
 
     if (
@@ -23,11 +20,7 @@ const createBooking: RequestHandler = async (req, res) => {
       !Number.isInteger(tickets_booked) ||
       tickets_booked <= 0
     ) {
-      res.status(400).json({
-        success: false,
-        message: "Tickets booked must be a positive integer",
-      });
-      return;
+      throw new appError(400, "Tickets booked must be a positive integer");
     }
 
     const payload: IBookingPayload = {
@@ -44,18 +37,12 @@ const createBooking: RequestHandler = async (req, res) => {
     });
   } catch (error: any) {
     if (error.message === "Event not found") {
-      res.status(404).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(404, error.message));
       return;
     }
 
     if (error.message === "Organizer cannot book own event") {
-      res.status(403).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(403, error.message));
       return;
     }
 
@@ -63,21 +50,15 @@ const createBooking: RequestHandler = async (req, res) => {
       error.message === "Cannot book a past event" ||
       error.message === "Not enough available seats"
     ) {
-      res.status(400).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(400, error.message));
       return;
     }
 
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 
-const getUserBookings: RequestHandler = async (req, res) => {
+const getUserBookings: RequestHandler = async (req, res, next) => {
   try {
     const result = await bookingService.getUserBookings(req.user!.id);
 
@@ -86,24 +67,17 @@ const getUserBookings: RequestHandler = async (req, res) => {
       message: "Bookings retrieved successfully",
       data: result,
     });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const cancelBooking: RequestHandler = async (req, res) => {
+const cancelBooking: RequestHandler = async (req, res, next) => {
   try {
     const bookingId = Number(req.params.id);
 
     if (!Number.isInteger(bookingId) || bookingId <= 0) {
-      res.status(400).json({
-        success: false,
-        message: "Booking ID must be a positive integer",
-      });
-      return;
+      throw new appError(400, "Booking ID must be a positive integer");
     }
 
     const result = await bookingService.cancelBooking(bookingId, req.user!.id);
@@ -115,41 +89,26 @@ const cancelBooking: RequestHandler = async (req, res) => {
     });
   } catch (error: any) {
     if (error.message === "Booking not found") {
-      res.status(404).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(404, error.message));
       return;
     }
 
     if (error.message === "You are not allowed to cancel this booking") {
-      res.status(403).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(403, error.message));
       return;
     }
 
     if (error.message === "Booking is already cancelled") {
-      res.status(409).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(409, error.message));
       return;
     }
 
     if (error.message === "Cannot cancel booking after event has started") {
-      res.status(400).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(400, error.message));
       return;
     }
 
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 

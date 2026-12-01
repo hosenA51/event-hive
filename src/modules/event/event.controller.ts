@@ -1,8 +1,9 @@
 import type { RequestHandler } from "express";
 import { eventService } from "./event.service";
 import type { IUpdateEventPayload } from "./event.interface";
+import { appError } from "../../utils/appError";
 
-const createEvent: RequestHandler = async (req, res) => {
+const createEvent: RequestHandler = async (req, res, next) => {
   try {
     const { title, description, category, date, location, total_seats, price } =
       req.body;
@@ -16,11 +17,7 @@ const createEvent: RequestHandler = async (req, res) => {
       !total_seats ||
       price === undefined
     ) {
-      res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
-      return;
+      throw new appError(400, "All fields are required");
     }
 
     const result = await eventService.createEvent(
@@ -41,15 +38,12 @@ const createEvent: RequestHandler = async (req, res) => {
       message: "Event created successfully",
       data: result,
     });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const getAllEvents: RequestHandler = async (req, res) => {
+const getAllEvents: RequestHandler = async (req, res, next) => {
   try {
     const search =
       typeof req.query.search === "string" ? req.query.search : undefined;
@@ -61,34 +55,23 @@ const getAllEvents: RequestHandler = async (req, res) => {
       message: "Events retrieved successfully",
       data: result,
     });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const getSingleEvent: RequestHandler = async (req, res) => {
+const getSingleEvent: RequestHandler = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid event ID",
-      });
-      return;
+      throw new appError(400, "Invalid event ID");
     }
 
     const result = await eventService.getSingleEvent(id);
 
     if (!result) {
-      res.status(404).json({
-        success: false,
-        message: "Event not found",
-      });
-      return;
+      throw new appError(404, "Event not found");
     }
 
     res.status(200).json({
@@ -96,24 +79,17 @@ const getSingleEvent: RequestHandler = async (req, res) => {
       message: "Event retrieved successfully",
       data: result,
     });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-const updateEvent: RequestHandler = async (req, res) => {
+const updateEvent: RequestHandler = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid event ID",
-      });
-      return;
+      throw new appError(400, "Invalid event ID");
     }
 
     const { title, description, category, date, location, total_seats, price } =
@@ -138,20 +114,12 @@ const updateEvent: RequestHandler = async (req, res) => {
       (location !== undefined &&
         (typeof location !== "string" || !location.trim()))
     ) {
-      res.status(400).json({
-        success: false,
-        message: "Text fields must be non-empty strings",
-      });
-      return;
+      throw new appError(400, "Text fields must be non-empty strings");
     }
 
     if (date !== undefined) {
       if (typeof date !== "string" || !date.trim() || isNaN(Date.parse(date))) {
-        res.status(400).json({
-          success: false,
-          message: "Invalid event date",
-        });
-        return;
+        throw new appError(400, "Invalid event date");
       }
     }
 
@@ -161,40 +129,24 @@ const updateEvent: RequestHandler = async (req, res) => {
         !Number.isInteger(total_seats) ||
         total_seats <= 0
       ) {
-        res.status(400).json({
-          success: false,
-          message: "Total seats must be a positive integer",
-        });
-        return;
+        throw new appError(400, "Total seats must be a positive integer");
       }
     }
 
     if (price !== undefined) {
       if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
-        res.status(400).json({
-          success: false,
-          message: "Price must be a non-negative number",
-        });
-        return;
+        throw new appError(400, "Price must be a non-negative number");
       }
     }
 
     if (Object.keys(payload).length === 0) {
-      res.status(400).json({
-        success: false,
-        message: "At least one field is required to update",
-      });
-      return;
+      throw new appError(400, "At least one field is required to update");
     }
 
     const result = await eventService.updateEvent(id, req.user!.id, payload);
 
     if (!result) {
-      res.status(404).json({
-        success: false,
-        message: "Event not found",
-      });
-      return;
+      throw new appError(404, "Event not found");
     }
 
     res.status(200).json({
@@ -204,51 +156,31 @@ const updateEvent: RequestHandler = async (req, res) => {
     });
   } catch (error: any) {
     if (error.message === "You are not authorized to update this event") {
-      res.status(403).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(403, error.message));
       return;
     }
 
     if (error.message === "Total seats cannot be less than sold tickets") {
-      res.status(400).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(400, error.message));
       return;
     }
 
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 
-const deleteEvent: RequestHandler = async (req, res) => {
+const deleteEvent: RequestHandler = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid event ID",
-      });
-      return;
+      throw new appError(400, "Invalid event ID");
     }
 
-    const result = await eventService.deleteEvent(
-      id,
-      req.user!.id,
-    );
+    const result = await eventService.deleteEvent(id, req.user!.id);
 
     if (!result) {
-      res.status(404).json({
-        success: false,
-        message: "Event not found",
-      });
-      return;
+      throw new appError(404, "Event not found");
     }
 
     res.status(200).json({
@@ -258,25 +190,16 @@ const deleteEvent: RequestHandler = async (req, res) => {
     });
   } catch (error: any) {
     if (error.message === "You are not authorized to delete this event") {
-      res.status(403).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(403, error.message));
       return;
     }
 
     if (error.message === "Cannot delete event with confirmed bookings") {
-      res.status(400).json({
-        success: false,
-        message: error.message,
-      });
+      next(new appError(400, error.message));
       return;
     }
 
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 

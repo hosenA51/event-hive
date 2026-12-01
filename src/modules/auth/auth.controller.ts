@@ -1,26 +1,20 @@
 import type { RequestHandler } from "express";
 import { authService } from "./auth.service";
+import { appError } from "../../utils/appError";
 
-const signup: RequestHandler = async (req, res) => {
+const signup: RequestHandler = async (req, res, next) => {
   try {
     const { name, email, password, role } = req.body;
 
-    // Required field validation
     if (!name || !email || !password) {
-      res.status(400).json({
-        success: false,
-        message: "Name, email and password are required",
-      });
-      return;
+      throw new appError(
+        400,
+        "Name, email and password are required",
+      );
     }
 
-    // Role validation
     if (role && role !== "attendee" && role !== "organizer") {
-      res.status(400).json({
-        success: false,
-        message: "Invalid user role",
-      });
-      return;
+      throw new appError(400, "Invalid user role");
     }
 
     const result = await authService.signup({
@@ -37,30 +31,23 @@ const signup: RequestHandler = async (req, res) => {
     });
   } catch (error: any) {
     if (error.code === "23505") {
-      res.status(409).json({
-        success: false,
-        message: "Email already exists",
-      });
+      next(new appError(409, "Email already exists"));
       return;
     }
 
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 
-const login: RequestHandler = async (req, res) => {
+const login: RequestHandler = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      res.status(400).json({
-        success: false,
-        message: "Email and password are required",
-      });
-      return;
+      throw new appError(
+        400,
+        "Email and password are required",
+      );
     }
 
     const result = await authService.login({
@@ -75,20 +62,15 @@ const login: RequestHandler = async (req, res) => {
     });
   } catch (error: any) {
     if (error.message === "Invalid email or password") {
-      res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
+      next(new appError(401, "Invalid email or password"));
       return;
     }
 
-    res.status(500).json({
-      success: false,
-      message: "Something went wrong",
-    });
+    next(error);
   }
 };
 
 export const authController = {
-  signup, login,
+  signup,
+  login,
 };

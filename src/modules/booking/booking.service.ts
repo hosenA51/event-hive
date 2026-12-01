@@ -37,7 +37,8 @@ const createBooking = async (
 
   await pool.query(
     `UPDATE events
-     SET available_seats = available_seats - $1
+     SET available_seats = available_seats - $1,
+     updated_at = NOW()
      WHERE id = $2`,
     [tickets_booked, event_id],
   );

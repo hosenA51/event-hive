@@ -3,6 +3,7 @@ import { authRoutes } from "./modules/auth/auth.route";
 import { authMiddleware } from "./middleware/auth.middleware";
 import { eventRoutes } from "./modules/event/event.route";
 import { bookingRoute } from "./modules/booking/booking.route";
+import errorHandler from "./middleware/error.middleware";
 
 const app = express();
 
@@ -46,5 +47,7 @@ app.get("/", async (req: Request, res: Response) => {
     author: "HA",
   });
 });
+
+app.use(errorHandler);
 
 export default app;

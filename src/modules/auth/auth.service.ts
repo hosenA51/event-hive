@@ -8,6 +8,7 @@ import type {
   ILoginPayload,
   ILoginResponse,
 } from "./auth.interface";
+import { appError } from "../../utils/appError";
 
 const signup = async (payload: ISignupPayload): Promise<IPublicUser> => {
   const { name, email, password } = payload;
@@ -26,9 +27,7 @@ const signup = async (payload: ISignupPayload): Promise<IPublicUser> => {
   return result.rows[0];
 };
 
-const login = async (
-  payload: ILoginPayload,
-): Promise<ILoginResponse> => {
+const login = async (payload: ILoginPayload): Promise<ILoginResponse> => {
   const { email, password } = payload;
 
   const result = await pool.query(
@@ -39,7 +38,7 @@ const login = async (
   );
 
   if (result.rows.length === 0) {
-    throw new Error("Invalid email or password");
+    throw new appError(401, "Invalid email or password");
   }
 
   const user = result.rows[0];
@@ -50,7 +49,7 @@ const login = async (
   );
 
   if (!isPasswordMatched) {
-    throw new Error("Invalid email or password");
+    throw new appError(401, "Invalid email or password");
   }
 
   const token = jwtHelpers.generateToken({
@@ -70,5 +69,6 @@ const login = async (
 };
 
 export const authService = {
-  signup, login,
+  signup,
+  login,
 };
